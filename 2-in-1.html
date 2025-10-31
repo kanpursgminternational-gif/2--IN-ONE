@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Hub 💬</title>
+<style>
+  body {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  h1 {
+    margin: 20px 0;
+    font-size: 28px;
+    color: #93c5fd;
+  }
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 50px;
+  }
+  .btn {
+    background: #2563eb;
+    color: white;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: 0.2s;
+  }
+  .btn:hover { background: #1d4ed8; transform: scale(1.05); }
+  #app { display: none; width: 100%; flex-direction: column; align-items: center; }
+  #chatbox {
+    width: 90%;
+    max-width: 600px;
+    height: 70vh;
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 16px;
+    overflow-y: auto;
+    box-shadow: 0 0 10px rgba(59,130,246,0.2);
+  }
+  .msg { margin: 8px 0; padding: 10px 14px; border-radius: 16px; max-width: 80%; line-height: 1.4; }
+  .user { background: #2563eb; color: white; margin-left: auto; }
+  .ai { background: #334155; color: #f1f5f9; margin-right: auto; }
+  #input-area { width: 90%; max-width: 600px; display: flex; margin-top: 16px; }
+  #user-input {
+    flex: 1; padding: 12px; border: none; border-radius: 10px;
+    background: #1e293b; color: #f8fafc; font-size: 16px; outline: none;
+  }
+  #send-btn {
+    margin-left: 8px; background: #3b82f6; border: none; border-radius: 10px;
+    color: white; font-weight: bold; cursor: pointer; padding: 12px 20px;
+  }
+  #send-btn:hover { background: #2563eb; }
+  #back-btn {
+    margin-top: 16px; background: #475569; border: none; color: white;
+    padding: 10px 20px; border-radius: 10px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <h1>🌐 Welcome to AI Hub</h1>
+
+  <!-- Menu Section -->
+  <div class="menu" id="menu">
+    <button class="btn" onclick="startAI()">🤖 AI Bestfriend</button>
+    <button class="btn" onclick="openOSINT()">🕵️ OSINT Tools</button>
+  </div>
+
+  <!-- AI Chat App -->
+  <div id="app">
+    <h1>🧘‍♂️ AI Mindmate</h1>
+    <div id="chatbox"></div>
+    <div id="input-area">
+      <input id="user-input" placeholder="Type your message..." />
+      <button id="send-btn">Send</button>
+    </div>
+    <button id="back-btn" onclick="goBack()">⬅ Back</button>
+  </div>
+
+<script>
+  const API_URL = "https://api.mistral.ai/v1/chat/completions";
+  const API_KEY = "oOhXIJWR4TBC1TxQ7awmqb8UVEUH5NJu"; // ⚠️ For testing only
+
+  const menu = document.getElementById("menu");
+  const app = document.getElementById("app");
+  const chatbox = document.getElementById("chatbox");
+  const input = document.getElementById("user-input");
+  const sendBtn = document.getElementById("send-btn");
+  const history = [];
+
+  function startAI() {
+    menu.style.display = "none";
+    app.style.display = "flex";
+  }
+
+  function goBack() {
+    app.style.display = "none";
+    menu.style.display = "flex";
+  }
+
+  function openOSINT() {
+    window.location.href = "https://shaurya-number-lookup.xo.je/";
+  }
+
+  async function sendMessage() {
+    const userText = input.value.trim();
+    if (!userText) return;
+    appendMessage("user", userText);
+    input.value = "";
+    appendMessage("ai", "⏳ Thinking...");
+    const thinking = document.querySelector(".ai:last-child");
+
+    const body = {
+      model: "mistral-medium",
+      messages: [
+        { role: "system", content: "You are Mindmate, an empathetic AI companion. Respond warmly and supportively." },
+        ...history,
+        { role: "user", content: userText }
+      ],
+      temperature: 0.8
+    };
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${API_KEY}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      const aiReply = data?.choices?.[0]?.message?.content || "Hmm, I’m not sure what to say.";
+      thinking.remove();
+      appendMessage("ai", aiReply);
+      history.push({ role: "user", content: userText });
+      history.push({ role: "assistant", content: aiReply });
+    } catch (err) {
+      thinking.remove();
+      appendMessage("ai", "⚠️ Error contacting AI.");
+      console.error(err);
+    }
+  }
+
+  function appendMessage(role, text) {
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    div.textContent = text;
+    chatbox.appendChild(div);
+    chatbox.scrollTop = chatbox.scrollHeight;
+  }
+
+  sendBtn.addEventListener("click", sendMessage);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+</script>
+</body>
+</html>
